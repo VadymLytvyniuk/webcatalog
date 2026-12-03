@@ -162,19 +162,18 @@ th {
 /* ============ 4. Компоненти ============ */
 /* Ряд карток каталогу */
 .cards {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
     gap: var(--space-md);
 }
 
 .cards > h2 {
-    flex: 0 0 100%;
+    grid-column: 1 / -1;
     margin: 0;
 }
 
 /* Картка запису */
 .card {
-    flex: 1 1 18.5rem;
     display: flex;
     flex-direction: column;
     gap: var(--space-sm);
@@ -206,6 +205,19 @@ th {
     min-width: 0;
     overflow-wrap: anywhere;
     word-break: break-word;
+}
+
+/* Виділена картка */
+.card--featured {
+    border-color: var(--c-accent);
+    border-width: 0.125rem;
+    box-shadow: var(--shadow-hover);
+}
+
+@media (min-width: 34rem) {
+    .card--featured {
+        grid-column: span 2;
+    }
 }
 
 /* Шапка з навігацією */
