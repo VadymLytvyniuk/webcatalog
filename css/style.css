@@ -414,6 +414,7 @@ th {
 .media-aside {
     display: flex;
     flex-direction: column;
+    align-items: center;
     gap: var(--space-sm);
     flex: 0 0 20.5rem;
     max-width: 100%;
@@ -451,7 +452,7 @@ th {
     .media-aside {
         flex: 1 1 100%;
         flex-direction: row;
-        align-items: flex-start;
+        align-items: center;
     }
 
     .media-aside .media-img {
