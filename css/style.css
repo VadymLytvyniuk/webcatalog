@@ -8,17 +8,17 @@
     --c-bg: #f1f5f9;
     --c-surface: #ffffff;
     --c-border: #cbd5e1;
-    
+
     /* Відступи */
     --space-mn: 0.25rem;
     --space-sm: 0.5rem;
     --space-md: 1rem;
     --space-lg: 2rem;
-    
+
     /* Радіуси */
     --radius-card: 0.75rem;
     --radius-pill: 999rem;
-    
+
     /* Тіні */
     --shadow: 0 0.125rem 0.5rem rgb(24 34 47 / 0.08);
     --shadow-hover: 0 0.625rem 1.5rem rgb(24 34 47 / 0.14);
@@ -159,6 +159,7 @@ th {
     background-color: color-mix(in srgb, var(--c-accent) 10%, var(--c-surface));
     color: var(--c-text);
 }
+
 /* ============ 4. Компоненти ============ */
 /* Ряд карток каталогу */
 .cards {
@@ -222,6 +223,9 @@ th {
 
 /* Шапка з навігацією */
 .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 10;
     width: 100%;
     background-color: var(--c-surface);
     border-bottom: 0.0625rem solid var(--c-border);
@@ -412,6 +416,8 @@ th {
 
 .toolbar .button {
     flex: 0 0 auto;
+    align-self: flex-end;
+    width: auto;
     white-space: nowrap;
 }
 
@@ -482,6 +488,101 @@ th {
     .media-aside .media-img {
         flex: none;
         width: 100%;
+    }
+}
+
+/* Загальна сітка сторінки */
+.page-layout {
+    display: grid;
+    min-height: 100vh;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr auto;
+    grid-template-areas:
+        "header"
+        "main"
+        "footer";
+}
+
+.page-layout > .site-header {
+    grid-area: header;
+}
+
+.page-layout > main {
+    grid-area: main;
+}
+
+.page-layout > .site-footer {
+    grid-area: footer;
+    margin-top: var(--space-lg);
+}
+
+/* Сітка каталогу (до 48rem — одне під одним) */
+.catalog-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+        "heading"
+        "filters"
+        "catalog";
+    gap: var(--space-md);
+    margin-top: var(--space-lg);
+}
+
+.catalog-layout > h1 {
+    grid-area: heading;
+    margin: 0;
+}
+
+.catalog-layout > .toolbar {
+    grid-area: filters;
+    margin-bottom: 0;
+}
+
+.catalog-layout > .cards {
+    grid-area: catalog;
+}
+
+/* Від 48rem — перебудова через перевизначення grid-template-areas */
+@media (min-width: 48rem) {
+    .catalog-layout {
+        grid-template-columns: 13.75rem minmax(0, 1fr);
+        grid-template-areas:
+            "filters heading"
+            "filters catalog";
+        align-items: start;
+    }
+
+    .catalog-layout > .toolbar {
+        position: sticky;
+        top: 5rem;
+        flex-direction: column;
+        align-items: stretch;
+        justify-content: flex-start;
+        gap: var(--space-md);
+        padding: var(--space-md);
+        background-color: var(--c-surface);
+        border: 0.0625rem solid var(--c-border);
+        border-radius: var(--radius-card);
+        box-shadow: var(--shadow);
+    }
+
+    .catalog-layout > .toolbar .toolbar-search {
+        flex: none;
+    }
+
+    .catalog-layout > .toolbar label {
+        font-weight: 600;
+        color: var(--c-text);
+    }
+
+    .catalog-layout > .toolbar .button {
+        width: 100%;
+    }
+}
+
+@media (min-width: 48rem) {
+    .container {
+        max-width: 87.5rem;
     }
 }
 
