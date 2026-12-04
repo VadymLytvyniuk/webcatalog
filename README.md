@@ -60,7 +60,7 @@ webcatalog/
 | ЛР-2 | семантична розмітка | ✓ 27.09.26 |
 | ЛР-3 | базове оформлення, дизайн-токени | ✓ 20.11.26 |
 | ЛР-4 | шапка, картки, підвал | ✓ 27.11.26 |
-| ЛР-5 | адаптивна сітка | |
+| ЛР-5 | адаптивна сітка | ✓ 04.12.26 |
 | ЛР-6 | модуль даних і фільтрів | |
 | ЛР-7 | інтерактивний каталог | |
 | ЛР-8 | завантаження даних із мережі | |
@@ -89,6 +89,7 @@ webcatalog/
 [Методичні вказівки до виконання лабораторної роботи №2](https://classroom.google.com/u/0/c/ODc3NjQwNTAyMzI2/a/ODg1NTI4ODE1OTU0/details)
 [Методичні вказівки до виконання лабораторної роботи №3](https://classroom.google.com/c/ODc3NjQwNTAyMzI2/a/ODg2MzEyOTI1NTk2/details)  
 [Методичні вказівки до виконання лабораторної роботи №4](https://classroom.google.com/u/0/c/ODc3NjQwNTAyMzI2/a/ODg3MjkwOTcyMTU5/details)  
+[Методичні вказівки до виконання лабораторної роботи №5](https://classroom.google.com/u/0/c/ODc3NjQwNTAyMzI2/a/ODkwNTUxNjUxMDcy/details)   
 [Стартовий репозиторій для виконання роботи наданий викладачем](https://github.com/severyn-courses/webcatalog)  
 ChatGPT (OpenAI)
 
