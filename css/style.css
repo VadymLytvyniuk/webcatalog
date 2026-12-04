@@ -187,9 +187,13 @@ th {
 }
 
 .card img {
-    max-width: 100%;
+    width: 100%;
     height: auto;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
     display: block;
+    border-radius: var(--radius-card);
+    border: 0.125rem solid var(--c-border);
 }
 
 .card:hover {
@@ -443,6 +447,7 @@ th {
     width: 100%;
     height: auto;
     border-radius: var(--radius-card);
+    border: 0.125rem solid var(--c-border);
 }
 
 .media-body {
