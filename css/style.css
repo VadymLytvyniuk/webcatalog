@@ -83,6 +83,13 @@ ol {
     padding-left: var(--space-lg);
 }
 
+/* Обмеження довжини рядка для основного тексту */
+p,
+ul,
+ol {
+    max-width: 65ch;
+}
+
 li {
     margin-bottom: var(--space-mn);
 }
@@ -467,6 +474,15 @@ th {
 .media-body td {
     overflow-wrap: anywhere;
     word-break: break-word;
+}
+
+.media-body > p {
+    max-width: none;
+    margin-left: 0;
+}
+
+.media-body caption {
+    text-align: left;
 }
 
 /* Адаптивну поведінку медіа-блоку реалізовано за допомогою ШІ */
