@@ -630,3 +630,13 @@ th {
         --shadow-hover: 0 0.75rem 1.75rem rgb(0 0 0 / 0.9), 0 0 0 0.125rem rgb(56 189 248 / 0.55);
     }
 }
+
+/* Налаштування користувача */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+    }
+}
