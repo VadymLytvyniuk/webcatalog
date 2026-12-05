@@ -122,3 +122,7 @@ export function filterByPoe(list, poeOnly = true) {
   }
   return list.filter((item) => Boolean(item.poe) === true);
 }
+
+// ФункціЯ для повернення трьох найдорожчих записів
+export function getTopThreeExpensive(list) { 
+return sortBy(list, "price", "desc").slice(0, 3);} 

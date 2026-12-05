@@ -9,7 +9,8 @@ import {
   findById,
   applyFilters,
   filterByTag,
-  filterByPoe
+  filterByPoe,
+  getTopThreeExpensive
 } from "./catalog.js";
 
 console.log("Усього записів:", items.length);
@@ -58,3 +59,7 @@ console.table(filterByTag(items, "Wi-Fi 6"));
 // 10. Пристрої з підтримкою PoE
 console.log("Пристрої з підтримкою PoE:");
 console.table(filterByPoe(items, true));
+
+// 11. Три найдорожчі записи
+console.log("Найдорожчі пристрої:");
+console.table(getTopThreeExpensive(items));
