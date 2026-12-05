@@ -63,3 +63,5 @@ console.table(filterByPoe(items, true));
 // 11. Три найдорожчі записи
 console.log("Найдорожчі пристрої:");
 console.table(getTopThreeExpensive(items));
+
+console.log("items після серії операцій:", items);
