@@ -14,12 +14,12 @@ import {
 } from "./catalog.js";
 import { renderCards, renderEmpty, renderError } from "./render.js";
 
-const catalogContainer = document.querySelector("#catalog-list");
+const grid = document.querySelector("#catalog-list");
 const searchInput = document.querySelector("#catalog-search");
 const categorySelect = document.querySelector("#catalog-category");
 const sortSelect = document.querySelector("#catalog-sort");
 const resetBtn = document.querySelector(".toolbar-reset");
-const resultsCount = document.querySelector("#results-count");
+const counter = document.querySelector("#results-count");
 
 const state = {
   query: "",
@@ -53,62 +53,37 @@ function initCategories() {
   }
 }
 
-function updateCounter(found, total) {
-  if (!resultsCount) return;
-  resultsCount.textContent = `Знайдено: ${found} з ${total}`;
-}
+function update() {
+  if (!grid) return;
 
-function renderFilteredCatalog() {
-  if (!catalogContainer) return;
+  const isDefaultSort = state.sort === "default";
+  const [sortField, sortDirection] = isDefaultSort ? ["", "asc"] : state.sort.split("-");
 
-  // 1. Пошук (якщо рядок не порожній)
-  const trimmedQuery = state.query.trim();
-  let list = trimmedQuery ? search(items, trimmedQuery) : [...items];
+  const list = applyFilters(items, {
+    category: state.category === "all" ? "" : state.category,
+    query: state.query,
+    sortField,
+    sortDirection,
+  });
 
-  // 2. Фільтрація за категорією та сортування через applyFilters
-  const filters = {};
-  if (state.category !== "all") {
-    filters.category = state.category;
-  }
-  if (state.sort !== "default") {
-    const [sortField, sortDirection] = state.sort.split("-");
-    filters.sortField = sortField;
-    filters.sortDirection = sortDirection;
-  }
-
-  list = applyFilters(list, filters);
-
-  // 3. Лічильник «Знайдено: N з M»
-  updateCounter(list.length, items.length);
-
-  // 4. Порожній стан або список карток
   if (list.length === 0) {
-    renderEmpty(catalogContainer, "За заданими параметрами пристроїв не знайдено.");
-    return;
+    renderEmpty(grid, "Нічого не знайдено за цим запитом");
+  } else {
+    renderCards(list, grid);
   }
 
-  renderCards(list, catalogContainer);
-}
-
-function resetToolbar() {
-  state.query = "";
-  state.category = "all";
-  state.sort = "default";
-
-  if (searchInput) searchInput.value = "";
-  if (categorySelect) categorySelect.value = "all";
-  if (sortSelect) sortSelect.value = "default";
-
-  renderFilteredCatalog();
+  if (counter) {
+    counter.textContent = `Знайдено: ${list.length} з ${items.length}`;
+  }
 }
 
 function initToolbar() {
   initCategories();
-  renderFilteredCatalog();
+  update();
 
   const debouncedSearch = debounce((value) => {
-    state.query = value;
-    renderFilteredCatalog();
+    state.query = value.trim();
+    update();
   }, 275);
 
   searchInput?.addEventListener("input", (event) => {
@@ -117,15 +92,25 @@ function initToolbar() {
 
   categorySelect?.addEventListener("change", (event) => {
     state.category = event.target.value;
-    renderFilteredCatalog();
+    update();
   });
 
   sortSelect?.addEventListener("change", (event) => {
     state.sort = event.target.value;
-    renderFilteredCatalog();
+    update();
   });
 
-  resetBtn?.addEventListener("click", resetToolbar);
+  resetBtn?.addEventListener("click", () => {
+    state.query = "";
+    state.category = "all";
+    state.sort = "default";
+
+    if (searchInput) searchInput.value = "";
+    if (categorySelect) categorySelect.value = "all";
+    if (sortSelect) sortSelect.value = "default";
+
+    update();
+  });
 }
 
 initToolbar();
@@ -152,7 +137,7 @@ console.table(sortBy(items, "price", "desc"));
 console.log("Категорії:");
 console.table(getCategories(items));
 
-// 6. Кількість пристроїв за категоріями
+// 6. Кількість записів за категоріями
 console.log("Кількість записів за категоріями:", countByCategory(items));
 
 // 7. Пошук конкретного запису за ID
@@ -182,8 +167,3 @@ console.log("Найдорожчі пристрої:");
 console.table(getTopThreeExpensive(items));
 
 console.log("items після серії операцій:", items);
-
-/* renderError(catalogContainer, "Помилка завантаження каталогу", () => {
-  console.log("Повторна спроба завантаження");
-  renderCards(items, catalogContainer);
-}); */
