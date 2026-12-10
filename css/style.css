@@ -439,6 +439,11 @@ th {
     white-space: nowrap;
 }
 
+.toolbar #results-count {
+    margin: 0;
+    align-self: center;
+}
+
 /* Медіа-блок на сторінці деталей */
 .media-layout {
     display: flex;

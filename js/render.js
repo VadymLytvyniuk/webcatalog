@@ -1,5 +1,5 @@
 // Повернення DOM-елемента картки
-export function createCard(item) {
+export function createCard(item, favorites = []) {
   const article = document.createElement("article");
   article.className = item.featured ? "card card--featured" : "card";
   article.dataset.id = String(item.id ?? "");
@@ -9,8 +9,8 @@ export function createCard(item) {
 
   const img = document.createElement("img");
   if (item.image) {
-  img.src = item.image;
-}
+    img.src = item.image;
+  }
   img.alt = item.name ? `Зображення пристрою ${item.vendor} ${item.name}` : "Зображення мережевого пристрою";
   img.width = 400;
   img.height = 300;
@@ -24,8 +24,9 @@ export function createCard(item) {
     createSpecItem("Виробник:", item.vendor),
     createSpecItem("Кількість портів:", item.ports),
     createSpecItem(
-        "Пропускна здатність:",
-        item.throughput != null ? `${item.throughput} Гбіт/с` : ""),
+      "Пропускна здатність:",
+      item.throughput != null ? `${item.throughput} Гбіт/с` : ""
+    ),
     createSpecItem("Ціна:", item.price !== undefined ? `${item.price} грн` : "")
   ];
 
@@ -42,11 +43,15 @@ export function createCard(item) {
     tagsList.append(li);
   }
 
+  const itemId = String(item.id ?? "");
+  const isFavorite = Array.isArray(favorites) && favorites.includes(itemId);
+
   const favBtn = document.createElement("button");
   favBtn.type = "button";
-  favBtn.className = "button card__fav-btn";
-  favBtn.dataset.id = String(item.id ?? "");
-  favBtn.textContent = "В обране";
+  favBtn.className = isFavorite ? "button card__fav-btn is-favorite" : "button card__fav-btn";
+  favBtn.dataset.id = itemId;
+  favBtn.setAttribute("aria-pressed", String(isFavorite));
+  favBtn.textContent = isFavorite ? "В обраному ♥" : "В обране ♡";
 
   const detailsParagraph = document.createElement("p");
   const detailsLink = document.createElement("a");
@@ -70,8 +75,8 @@ function createSpecItem(label, value) {
   return { dt, dd };
 }
 
-// Очищення контейнера і рендеринг списоку карток
-export function renderCards(list, container) {
+// Очищення контейнера і рендеринг списку карток
+export function renderCards(list, container, favorites = []) {
   if (!container) {
     return;
   }
@@ -85,7 +90,7 @@ export function renderCards(list, container) {
 
   const fragment = document.createDocumentFragment();
   for (const item of list) {
-    fragment.append(createCard(item));
+    fragment.append(createCard(item, favorites));
   }
   container.append(fragment);
 }
@@ -112,7 +117,7 @@ export function renderEmpty(container, message = "Список порожній.
 }
 
 // Відображення стану помилки з кнопкою повтору дії
-export function renderError(container, message = "Сталася помилка завантаження.", onRetry) {
+export function renderError(container, message = "Сталася помилка.", onRetry) {
   if (!container) {
     return;
   }

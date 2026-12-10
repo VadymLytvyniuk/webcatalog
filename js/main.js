@@ -14,6 +14,8 @@ import {
 } from "./catalog.js";
 import { renderCards, renderEmpty, renderError } from "./render.js";
 
+const FAVORITES_STORAGE_KEY = "webcatalog_favorites_v1";
+
 const grid = document.querySelector("#catalog-list");
 const searchInput = document.querySelector("#catalog-search");
 const categorySelect = document.querySelector("#catalog-category");
@@ -21,11 +23,44 @@ const sortSelect = document.querySelector("#catalog-sort");
 const resetBtn = document.querySelector(".toolbar-reset");
 const counter = document.querySelector("#results-count");
 
+function loadFavorites() {
+  try {
+    const raw = localStorage.getItem(FAVORITES_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.map(String) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveFavorites(favorites) {
+  try {
+    localStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(favorites));
+  } catch {
+    // Ігноруємо помилки запису, якщо localStorage недоступний
+  }
+}
+
 const state = {
   query: "",
   category: "all",
   sort: "default",
+  favorites: loadFavorites(),
 };
+
+function toggleFavorite(id) {
+  if (!id) return;
+  const targetId = String(id);
+  const exists = state.favorites.includes(targetId);
+
+  state.favorites = exists
+    ? state.favorites.filter((favId) => favId !== targetId)
+    : [...state.favorites, targetId];
+
+  saveFavorites(state.favorites);
+  update();
+}
 
 function debounce(fn, delay = 275) {
   let timerId = null;
@@ -69,7 +104,7 @@ function update() {
   if (list.length === 0) {
     renderEmpty(grid, "Нічого не знайдено за цим запитом");
   } else {
-    renderCards(list, grid);
+    renderCards(list, grid, state.favorites);
   }
 
   if (counter) {
@@ -80,6 +115,13 @@ function update() {
 function initToolbar() {
   initCategories();
   update();
+
+  grid?.addEventListener("click", (event) => {
+    const favBtn = event.target.closest(".card__fav-btn");
+    if (!favBtn) return;
+
+    toggleFavorite(favBtn.dataset.id);
+  });
 
   const debouncedSearch = debounce((value) => {
     state.query = value.trim();
