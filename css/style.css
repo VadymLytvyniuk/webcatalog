@@ -652,3 +652,25 @@ th {
         animation-duration: 0.01ms !important;
     }
 }
+
+.field-error {
+    display: block;
+    margin-top: 0.5rem;
+    font-size: 0.875rem;
+    line-height: 1.35;
+    color: #dc2626;
+}
+
+@media (prefers-color-scheme: dark) {
+    input[required],
+    select[required],
+    textarea[required] {
+        border-width: 0.125rem;
+        border-color: var(--c-accent);
+        box-shadow: 0 0 0 0.125rem color-mix(in srgb, var(--c-accent) 30%, transparent);
+    }
+
+    .field-error {
+        color: #f87171;
+    }
+}

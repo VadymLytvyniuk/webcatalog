@@ -23,6 +23,9 @@ const sortSelect = document.querySelector("#catalog-sort");
 const resetBtn = document.querySelector(".toolbar-reset");
 const counter = document.querySelector("#results-count");
 
+const deviceForm = document.querySelector("#add-device-form");
+const formStatus = document.querySelector("#form-status");
+
 function loadFavorites() {
   try {
     const raw = localStorage.getItem(FAVORITES_STORAGE_KEY);
@@ -155,7 +158,168 @@ function initToolbar() {
   });
 }
 
+// Чиста функція перевірки значень форми: повертає об'єкт помилок і не чіпає DOM
+export function validateDeviceForm(values) {
+  const errors = {};
+
+  const name = String(values.name ?? "").trim();
+  const vendor = String(values.vendor ?? "").trim();
+  const category = String(values.category ?? "").trim();
+  const yearRaw = String(values.year ?? "").trim();
+  const portsRaw = String(values.ports ?? "").trim();
+  const throughputRaw = String(values.throughput ?? "").trim();
+  const priceRaw = String(values.price ?? "").trim();
+  const website = String(values.website ?? "").trim();
+  const description = String(values.description ?? "").trim();
+
+  if (!name) {
+    errors.name = "Вкажіть назву або модель пристрою!";
+  } else if (name.length > 100) {
+    errors.name = "Назва не може перевищувати 100 символів!";
+  }
+
+  if (!vendor) {
+    errors.vendor = "Вкажіть виробника!";
+  } else if (vendor.length > 50) {
+    errors.vendor = "Назва виробника не може перевищувати 50 символів!";
+  }
+
+  if (!category) {
+    errors.category = "Оберіть категорію!";
+  }
+
+  const year = Number(yearRaw);
+  if (!yearRaw || !Number.isInteger(year) || year < 2000 || year > 2026) {
+    errors.year = "Вкажіть коректний рік (2000–2026)!";
+  }
+
+  const ports = Number(portsRaw);
+  if (!portsRaw || !Number.isInteger(ports) || ports < 1 || ports > 100) {
+    errors.ports = "Кількість портів має бути цілим числом від 1 до 100!";
+  }
+
+  const throughput = Number(throughputRaw);
+  if (!throughputRaw || !Number.isFinite(throughput) || throughput < 1 || throughput > 100) {
+    errors.throughput = "Пропускна здатність має бути від 1 до 100 Гбіт/с!";
+  }
+
+  if (priceRaw !== "") {
+    const price = Number(priceRaw);
+    if (!Number.isFinite(price) || price < 1 || price > 1000000) {
+      errors.price = "Ціна має бути в межах від 1 до 1 000 000 $!";
+    }
+  }
+
+  if (website !== "") {
+    try {
+      const parsedUrl = new URL(website);
+      if (parsedUrl.protocol !== "http:" && parsedUrl.protocol !== "https:") {
+        errors.website = "URL має починатися з http:// або https://!";
+      }
+    } catch {
+      errors.website = "Введіть коректний URL сайту виробника!";
+    }
+  }
+
+  if (description.length > 1000) {
+    errors.description = "Опис не може перевищувати 1000 символів!";
+  }
+
+  return errors;
+}
+
+function setFieldErrorState(form, fieldName, message) {
+  const errorEl = form.querySelector(`[data-error-for="${fieldName}"]`);
+  if (errorEl) {
+    errorEl.textContent = message || "";
+  }
+
+  const matchingInputs = form.querySelectorAll(`[name="${fieldName}"]`);
+  matchingInputs.forEach((el) => {
+    if (message) {
+      el.classList.add("is-invalid");
+      el.setAttribute("aria-invalid", "true");
+    } else {
+      el.classList.remove("is-invalid");
+      el.setAttribute("aria-invalid", "false");
+    }
+  });
+}
+
+function renderFormErrors(form, errors) {
+  const knownFields = [
+    "name",
+    "vendor",
+    "category",
+    "year",
+    "ports",
+    "throughput",
+    "price",
+    "date",
+    "website",
+    "poe",
+    "featured",
+    "description"
+  ];
+
+  for (const fieldName of knownFields) {
+    setFieldErrorState(form, fieldName, errors[fieldName] ?? "");
+  }
+}
+
+function initAddForm() {
+  if (!deviceForm) return;
+
+  deviceForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    if (formStatus) formStatus.textContent = "";
+
+    const formData = new FormData(deviceForm);
+    const values = Object.fromEntries(formData.entries());
+    const errors = validateDeviceForm(values);
+
+    renderFormErrors(deviceForm, errors);
+
+    if (Object.keys(errors).length > 0) {
+      const firstInvalid = deviceForm.querySelector('[aria-invalid="true"]');
+      firstInvalid?.focus();
+      return;
+    }
+
+    const newItem = {
+      id: `nd-${Date.now()}`,
+      name: String(values.name).trim(),
+      vendor: String(values.vendor).trim(),
+      category: String(values.category).trim(),
+      year: Number(values.year),
+      ports: Number(values.ports),
+      throughput: Number(values.throughput),
+      price: values.price ? Number(values.price) : undefined,
+      date: values.date ? String(values.date) : "",
+      website: values.website ? String(values.website).trim() : "",
+      poe: values.poe === "yes",
+      featured: formData.has("featured"),
+      description: String(values.description ?? "").trim(),
+      tags: []
+    };
+
+    items.push(newItem);
+
+    if (grid) {
+      update();
+    }
+
+    deviceForm.reset();
+    renderFormErrors(deviceForm, {});
+
+    if (formStatus) {
+      formStatus.textContent = `Пристрій «${newItem.name}» додано до каталогу.`;
+    }
+  });
+}
+
 initToolbar();
+initAddForm();
 
 console.log("Усього записів:", items.length);
 
@@ -209,3 +373,5 @@ console.log("Найдорожчі пристрої:");
 console.table(getTopThreeExpensive(items));
 
 console.log("items після серії операцій:", items);
+
+console.log("Оновлений items:", items);

@@ -27,7 +27,7 @@ export function createCard(item, favorites = []) {
       "Пропускна здатність:",
       item.throughput != null ? `${item.throughput} Гбіт/с` : ""
     ),
-    createSpecItem("Ціна:", item.price !== undefined ? `${item.price} грн` : "")
+    createSpecItem("Ціна:", item.price !== undefined ? `${item.price} $` : "")
   ];
 
   for (const { dt, dd } of specs) {
