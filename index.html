@@ -29,20 +29,30 @@
         <label for="catalog-search">Пошук за моделлю або характеристикою</label>
         <input id="catalog-search" type="search" placeholder="Наприклад, Catalyst, MikroTik...">
       </div>
-
+      
       <div class="toolbar-item">
         <label for="catalog-category">Категорія</label>
         <select id="catalog-category">
           <option value="all">Усі категорії</option>
-          <option value="switches">Комутатори</option>
-          <option value="routers">Маршрутизатори</option>
-          <option value="ap">Точки доступу</option>
-          <option value="firewall">Мережеві екрани</option>
         </select>
       </div>
 
-      <button class="button toolbar-reset" type="reset">Скинути</button>
+      <div class="toolbar-item">
+        <label for="catalog-sort">Сортування</label>
+        <select id="catalog-sort">
+          <option value="default">За замовчуванням</option>
+          <option value="price-asc">Ціна: за зростанням</option>
+          <option value="price-desc">Ціна: за спаданням</option>
+          <option value="ports-asc">Кількість портів: за зростанням</option>
+          <option value="ports-desc">Кількість портів: за спаданням</option>
+        </select>
+      </div>
+      
+      <button class="button toolbar-reset" type="button">Скинути</button>
+      <p id="results-count" aria-live="polite"></p>
     </aside>
+    
+
 
     <section class="cards">
       <h2>Список пристроїв у каталозі</h2>

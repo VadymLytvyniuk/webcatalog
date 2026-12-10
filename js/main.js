@@ -12,10 +12,123 @@ import {
   filterByPoe,
   getTopThreeExpensive
 } from "./catalog.js";
-import { renderCards, renderError } from "./render.js";
+import { renderCards, renderEmpty, renderError } from "./render.js";
 
 const catalogContainer = document.querySelector("#catalog-list");
-renderCards(items, catalogContainer);
+const searchInput = document.querySelector("#catalog-search");
+const categorySelect = document.querySelector("#catalog-category");
+const sortSelect = document.querySelector("#catalog-sort");
+const resetBtn = document.querySelector(".toolbar-reset");
+const resultsCount = document.querySelector("#results-count");
+
+const state = {
+  query: "",
+  category: "all",
+  sort: "default",
+};
+
+function debounce(fn, delay = 275) {
+  let timerId = null;
+  return (...args) => {
+    clearTimeout(timerId);
+    timerId = setTimeout(() => fn(...args), delay);
+  };
+}
+
+function initCategories() {
+  if (!categorySelect) return;
+
+  categorySelect.replaceChildren();
+
+  const allOption = document.createElement("option");
+  allOption.value = "all";
+  allOption.textContent = "Усі категорії";
+  categorySelect.append(allOption);
+
+  for (const category of getCategories(items)) {
+    const option = document.createElement("option");
+    option.value = category;
+    option.textContent = category;
+    categorySelect.append(option);
+  }
+}
+
+function updateCounter(found, total) {
+  if (!resultsCount) return;
+  resultsCount.textContent = `Знайдено: ${found} з ${total}`;
+}
+
+function renderFilteredCatalog() {
+  if (!catalogContainer) return;
+
+  // 1. Пошук (якщо рядок не порожній)
+  const trimmedQuery = state.query.trim();
+  let list = trimmedQuery ? search(items, trimmedQuery) : [...items];
+
+  // 2. Фільтрація за категорією та сортування через applyFilters
+  const filters = {};
+  if (state.category !== "all") {
+    filters.category = state.category;
+  }
+  if (state.sort !== "default") {
+    const [sortField, sortDirection] = state.sort.split("-");
+    filters.sortField = sortField;
+    filters.sortDirection = sortDirection;
+  }
+
+  list = applyFilters(list, filters);
+
+  // 3. Лічильник «Знайдено: N з M»
+  updateCounter(list.length, items.length);
+
+  // 4. Порожній стан або список карток
+  if (list.length === 0) {
+    renderEmpty(catalogContainer, "За заданими параметрами пристроїв не знайдено.");
+    return;
+  }
+
+  renderCards(list, catalogContainer);
+}
+
+function resetToolbar() {
+  state.query = "";
+  state.category = "all";
+  state.sort = "default";
+
+  if (searchInput) searchInput.value = "";
+  if (categorySelect) categorySelect.value = "all";
+  if (sortSelect) sortSelect.value = "default";
+
+  renderFilteredCatalog();
+}
+
+function initToolbar() {
+  initCategories();
+  renderFilteredCatalog();
+
+  const debouncedSearch = debounce((value) => {
+    state.query = value;
+    renderFilteredCatalog();
+  }, 275);
+
+  searchInput?.addEventListener("input", (event) => {
+    debouncedSearch(event.target.value);
+  });
+
+  categorySelect?.addEventListener("change", (event) => {
+    state.category = event.target.value;
+    renderFilteredCatalog();
+  });
+
+  sortSelect?.addEventListener("change", (event) => {
+    state.sort = event.target.value;
+    renderFilteredCatalog();
+  });
+
+  resetBtn?.addEventListener("click", resetToolbar);
+}
+
+initToolbar();
 
 console.log("Усього записів:", items.length);
 
