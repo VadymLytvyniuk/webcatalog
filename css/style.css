@@ -180,6 +180,13 @@ th {
     margin: 0;
 }
 
+#catalog-list {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+    gap: var(--space-md);
+}
+
 /* Картка запису */
 .card {
     display: flex;
@@ -208,7 +215,7 @@ th {
     transform: translateY(-0.1875rem);
 }
 
-.card > p:last-child {
+.card .card__fav-btn {
     margin-top: auto;
 }
 
@@ -226,11 +233,11 @@ th {
     box-shadow: var(--shadow-hover);
 }
 
-@media (min-width: 34rem) {
+/* @media (min-width: 34rem) {
     .card--featured {
         grid-column: span 2;
     }
-}
+} /*
 
 /* Шапка з навігацією */
 .site-header {

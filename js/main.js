@@ -12,6 +12,10 @@ import {
   filterByPoe,
   getTopThreeExpensive
 } from "./catalog.js";
+import { renderCards, renderError } from "./render.js";
+
+const catalogContainer = document.querySelector("#catalog-list");
+renderCards(items, catalogContainer);
 
 console.log("Усього записів:", items.length);
 
@@ -43,7 +47,7 @@ console.log('Запис з id "nd-04":', findById(items, "nd-04"));
 console.log('Неіснуючий id "nd-999":', findById(items, "nd-999"));
 
 // 8. Комбінована фільтрація та сортування
-console.log('Комутатори, відсортовані за ціною (спадання):');
+console.log("Комутатори, відсортовані за ціною (спадання):");
 console.table(
   applyFilters(items, {
     category: "Комутатор",
@@ -65,3 +69,8 @@ console.log("Найдорожчі пристрої:");
 console.table(getTopThreeExpensive(items));
 
 console.log("items після серії операцій:", items);
+
+/* renderError(catalogContainer, "Помилка завантаження каталогу", () => {
+  console.log("Повторна спроба завантаження");
+  renderCards(items, catalogContainer);
+}); */
