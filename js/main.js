@@ -29,6 +29,7 @@ const itemDetailContainer = document.querySelector("#item-detail");
 
 let devices = [];
 let listenersInitialized = false;
+let loadController = null;
 
 function loadFavorites() {
   try {
@@ -77,7 +78,15 @@ function debounce(fn, delay = 275) {
   };
 }
 
+function isAbortError(error) {
+  return error?.name === "AbortError";
+}
+
 function formatLoadError(error) {
+  if (error?.code === "TIMEOUT") {
+    return `${error.message} Перевірте з'єднання з мережею або натисніть «Спробувати ще раз».`;
+  }
+
   const statusMatch = String(error?.message ?? "").match(/\b(4\d\d|5\d\d)\b/);
   const code = error?.status ?? statusMatch?.[1];
   const codePart = code ? ` (код ${code})` : "";
@@ -532,6 +541,10 @@ async function initApp() {
     listenersInitialized = true;
   }
 
+  loadController?.abort();
+  const controller = new AbortController();
+  loadController = controller;
+
   if (grid) {
     renderLoading(grid, "Завантажуємо каталог пристроїв...");
   }
@@ -540,7 +553,10 @@ async function initApp() {
   }
 
   try {
-    devices = await loadDevices();
+    const loadedDevices = await loadDevices(controller.signal);
+    if (controller.signal.aborted) return;
+
+    devices = loadedDevices;
     initCategories(devices);
 
     if (grid) {
@@ -550,6 +566,10 @@ async function initApp() {
       renderCurrentItem();
     }
   } catch (error) {
+    if (controller.signal.aborted || isAbortError(error)) {
+      return;
+    }
+
     const message = formatLoadError(error);
     if (grid) {
       renderError(grid, message, initApp);
