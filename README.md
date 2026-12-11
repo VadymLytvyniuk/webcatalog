@@ -91,7 +91,8 @@ webcatalog/
 [Методичні вказівки до виконання лабораторної роботи №4](https://classroom.google.com/u/0/c/ODc3NjQwNTAyMzI2/a/ODg3MjkwOTcyMTU5/details)  
 [Методичні вказівки до виконання лабораторної роботи №5](https://classroom.google.com/u/0/c/ODc3NjQwNTAyMzI2/a/ODkwNTUxNjUxMDcy/details)
 [Методичні вказівки до виконання лабораторної роботи №6](https://classroom.google.com/u/0/c/ODc3NjQwNTAyMzI2/a/ODkwNTU2ODYwMDEw/details)  
-[Методичні вказівки до виконання лабораторної роботи №7](https://classroom.google.com/u/0/c/ODc3NjQwNTAyMzI2/a/ODk2NzAyMjkyODYy/details)     
+[Методичні вказівки до виконання лабораторної роботи №7](https://classroom.google.com/u/0/c/ODc3NjQwNTAyMzI2/a/ODk2NzAyMjkyODYy/details)   
+[Методичні вказівки до виконання лабораторної роботи №8](https://classroom.google.com/u/0/c/ODc3NjQwNTAyMzI2/a/ODI2ODE4NDAzMzEy/details)
 [Стартовий репозиторій для виконання роботи наданий викладачем](https://github.com/severyn-courses/webcatalog)  
 ChatGPT (OpenAI)
 
