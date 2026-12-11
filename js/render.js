@@ -145,3 +145,22 @@ export function renderError(container, message = "Сталася помилка.
   box.append(heading, text, retryBtn);
   container.append(box);
 }
+
+// Відображення стану завантаження
+export function renderLoading(container, message = "Завантаження пристроїв...") {
+  if (!container) {
+    return;
+  }
+
+  container.textContent = "";
+
+  const box = document.createElement("div");
+  box.className = "card";
+  box.setAttribute("role", "status");
+
+  const text = document.createElement("p");
+  text.textContent = message;
+
+  box.append(text);
+  container.append(box);
+}

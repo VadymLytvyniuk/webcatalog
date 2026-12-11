@@ -1,4 +1,4 @@
-import { items } from "./data.js";
+import { loadDevices } from "./api.js";
 import {
   filterByCategory,
   filterByRange,
@@ -12,7 +12,7 @@ import {
   filterByPoe,
   getTopThreeExpensive
 } from "./catalog.js";
-import { renderCards, renderEmpty, renderError } from "./render.js";
+import { renderCards, renderEmpty, renderError, renderLoading } from "./render.js";
 
 const FAVORITES_STORAGE_KEY = "webcatalog_favorites_v1";
 
@@ -25,6 +25,9 @@ const counter = document.querySelector("#results-count");
 
 const deviceForm = document.querySelector("#add-device-form");
 const formStatus = document.querySelector("#form-status");
+const itemDetailContainer = document.querySelector("#item-detail");
+
+let devices = [];
 
 function loadFavorites() {
   try {
@@ -73,7 +76,7 @@ function debounce(fn, delay = 275) {
   };
 }
 
-function initCategories() {
+function initCategories(list) {
   if (!categorySelect) return;
 
   categorySelect.replaceChildren();
@@ -83,7 +86,7 @@ function initCategories() {
   allOption.textContent = "Усі категорії";
   categorySelect.append(allOption);
 
-  for (const category of getCategories(items)) {
+  for (const category of getCategories(list)) {
     const option = document.createElement("option");
     option.value = category;
     option.textContent = category;
@@ -97,7 +100,7 @@ function update() {
   const isDefaultSort = state.sort === "default";
   const [sortField, sortDirection] = isDefaultSort ? ["", "asc"] : state.sort.split("-");
 
-  const list = applyFilters(items, {
+  const list = applyFilters(devices, {
     category: state.category === "all" ? "" : state.category,
     query: state.query,
     sortField,
@@ -111,15 +114,17 @@ function update() {
   }
 
   if (counter) {
-    counter.textContent = `Знайдено: ${list.length} з ${items.length}`;
+    counter.textContent = `Знайдено: ${list.length} з ${devices.length}`;
   }
 }
 
 function initToolbar() {
-  initCategories();
+  if (!grid) return;
+
+  initCategories(devices);
   update();
 
-  grid?.addEventListener("click", (event) => {
+  grid.addEventListener("click", (event) => {
     const favBtn = event.target.closest(".card__fav-btn");
     if (!favBtn) return;
 
@@ -303,7 +308,8 @@ function initAddForm() {
       tags: []
     };
 
-    items.push(newItem);
+    devices.push(newItem);
+    initCategories(devices);
 
     if (grid) {
       update();
@@ -317,9 +323,6 @@ function initAddForm() {
     }
   });
 }
-
-/* Рендер деталей пристрою */
-const itemDetailContainer = document.querySelector("#item-detail");
 
 function escapeHtml(value) {
   return String(value ?? "")
@@ -475,7 +478,7 @@ function initItemPage() {
 
     saveFavorites(state.favorites);
 
-    const currentDevice = findById(items, targetId);
+    const currentDevice = findById(devices, targetId);
     if (currentDevice) {
       renderItemDetails(currentDevice);
     }
@@ -489,7 +492,7 @@ function initItemPage() {
     return;
   }
 
-  const device = findById(items, id);
+  const device = findById(devices, id);
   if (!device) {
     renderItemNotFound(`Запис з ідентифікатором «${id}» не знайдено в каталозі.`);
     return;
@@ -498,62 +501,30 @@ function initItemPage() {
   renderItemDetails(device);
 }
 
-initItemPage();
+async function initApp() {
+  if (grid) {
+    renderLoading(grid, "Завантаження каталогу пристроїв...");
+  }
+  if (itemDetailContainer) {
+    renderLoading(itemDetailContainer, "Завантаження даних пристрою...");
+  }
 
-initToolbar();
-initAddForm();
+  try {
+    devices = await loadDevices();
+  } catch (error) {
+    const errorMessage = error instanceof Error ? error.message : "Не вдалося завантажити дані.";
+    if (grid) {
+      renderError(grid, errorMessage, initApp);
+    }
+    if (itemDetailContainer) {
+      renderError(itemDetailContainer, errorMessage, initApp);
+    }
+    return;
+  }
 
-console.log("Усього записів:", items.length);
+  initItemPage();
+  initToolbar();
+  initAddForm();
+}
 
-// 1. Фільтрація за категорією
-console.log("Маршрутизатори:");
-console.table(filterByCategory(items, "Маршрутизатор"));
-
-// 2. Фільтрація за числовим діапазоном (ціна від 100 до 800)
-console.log("Пристрої в ціновому діапазоні 100–800:");
-console.table(filterByRange(items, "price", 100, 800));
-
-// 3. Пошук за назвою / вендором
-console.log('Пошук за запитом "  mikrotik  ":');
-console.table(search(items, "  mikrotik  "));
-
-// 4. Сортування за числовим полем (ціна за спаданням)
-console.log("Сортування за ціною (спадання):");
-console.table(sortBy(items, "price", "desc"));
-
-// 5. Унікальні відсортовані категорії
-console.log("Категорії:");
-console.table(getCategories(items));
-
-// 6. Кількість записів за категоріями
-console.log("Кількість записів за категоріями:", countByCategory(items));
-
-// 7. Пошук конкретного запису за ID
-console.log('Запис з id "nd-04":', findById(items, "nd-04"));
-console.log('Неіснуючий id "nd-999":', findById(items, "nd-999"));
-
-// 8. Комбінована фільтрація та сортування
-console.log("Комутатори, відсортовані за ціною (спадання):");
-console.table(
-  applyFilters(items, {
-    category: "Комутатор",
-    sortField: "price",
-    sortDirection: "desc"
-  })
-);
-
-// 9. Фільтрація за тегом
-console.log('Обладнання з тегом "Wi-Fi 6":');
-console.table(filterByTag(items, "Wi-Fi 6"));
-
-// 10. Пристрої з підтримкою PoE
-console.log("Пристрої з підтримкою PoE:");
-console.table(filterByPoe(items, true));
-
-// 11. Три найдорожчі записи
-console.log("Найдорожчі пристрої:");
-console.table(getTopThreeExpensive(items));
-
-console.log("items після серії операцій:", items);
-
-console.log("Оновлений items:", items);
+initApp();
