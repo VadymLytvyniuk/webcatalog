@@ -15,82 +15,19 @@
     <nav aria-label="Головне меню">
       <ul>
         <li><a href="index.html">Головна</a></li>
-        <li><a href="item.html" class="active">Деталі пристрою</a></li>
+        <li><a href="#" onclick="return false;" class="active">Деталі пристрою</a></li>
         <li><a href="add.html">Додати пристрій</a></li>
       </ul>
     </nav>
   </header>
-  
+
   <main class="container">
-    <h1>Cisco ISR 1111-8P</h1>
-
-    <section class="card media">
-      <h2>Інформація про пристрій</h2>
-
-      <div class="media-layout">
-        <div class="media-aside">
-          <img
-          src="img/Cisco ISR 1111-8P (card).jpg"
-          alt="Зображення пристрою Cisco ISR 1111-8P"
-          width="400"height="300"
-          loading="lazy">
-          <img
-          src="img/Cisco ISR 1111-8P (item).jpg"
-          alt="Додаткове зображення пристрою Cisco ISR 1111-8P"
-          width="400"height="300"
-          loading="lazy">
-        </div>
-
-        <div class="media-body">
-          <p>Маршрутизатор для філій із вбудованим восьмипортовим комутатором. Розрахований на підключення віддаленого офісу до корпоративної мережі через захищений тунель.</p>
-
-          <table>
-            <caption>Технічні характеристики Cisco ISR 1111-8P</caption>
-            <thead>
-              <tr>
-                <th scope="col">Характеристика</th>
-                <th scope="col">Значення</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <th scope="row">Виробник обладнання</th>
-                <td>Cisco</td>
-              </tr>
-              <tr>
-                <th scope="row">Категорія</th>
-                <td>Маршрутизатор</td>
-              </tr>
-              <tr>
-                <th scope="row">Рік випуску</th>
-                <td><time datetime="2018">2018</time></td>
-              </tr>
-              <tr>
-                <th scope="row">Кількість портів</th>
-                <td>9</td>
-              </tr>
-              <tr>
-                <th scope="row">Пропускна здатність</th>
-                <td>1 Гбіт/с</td>
-              </tr>
-              <tr>
-                <th scope="row">PoE</th>
-                <td>Так</td>
-              </tr>
-              <tr>
-                <th scope="row">Ціна</th>
-                <td>1100</td>
-              </tr>
-            </tbody>
-          </table>
-
-          <p><a href="index.html">Повернутися до каталогу</a></p>
-        </div>
-      </div>
-    </section>
+    <div id="item-detail" aria-live="polite">
+      <p>Завантаження інформації про пристрій...</p>
+    </div>
   </main>
 
-<footer class="site-footer">
+  <footer class="site-footer">
     <h2>Про автора</h2>
     <p>Литвинюк Вадим, група КІ<br>
     Спеціальність: 123 "Комп'ютерна інженерія"</p>
@@ -98,6 +35,6 @@
     <p>Навчальний проєкт із дисципліни «Веб-технології»</p>
   </footer>
 
-<script type="module" src="js/main.js" defer></script>
+  <script type="module" src="js/main.js" defer></script>
 </body>
 </html>

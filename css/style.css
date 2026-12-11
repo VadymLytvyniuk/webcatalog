@@ -674,3 +674,11 @@ th {
         color: #f87171;
     }
 }
+
+.item-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}

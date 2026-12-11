@@ -41,7 +41,7 @@ function saveFavorites(favorites) {
   try {
     localStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(favorites));
   } catch {
-    // Ігноруємо помилки запису, якщо localStorage недоступний
+    // Ігнорування помилок, якщо localStorage недоступний
   }
 }
 
@@ -317,6 +317,188 @@ function initAddForm() {
     }
   });
 }
+
+/* Рендер деталей пристрою */
+const itemDetailContainer = document.querySelector("#item-detail");
+
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
+function renderItemNotFound(message) {
+  if (!itemDetailContainer) return;
+
+  itemDetailContainer.innerHTML = `
+    <h1>Деталі пристрою</h1>
+    <section class="card">
+      <h2>Пристрій не знайдено</h2>
+      <p>${escapeHtml(message)}</p>
+      <p><a class="button" href="index.html">Повернутися до каталогу</a></p>
+    </section>
+  `;
+}
+
+function renderItemDetails(device) {
+  if (!itemDetailContainer) return;
+
+  const isFav = state.favorites.includes(String(device.id));
+  const mainImg = device.image || `img/${device.name} (card).jpg`;
+  const extraImg = device.imageItem || `img/${device.name} (item).jpg`;
+
+  const poeText =
+    device.poe === true ? "Так" : device.poe === false ? "Ні" : "Не вказано";
+  const priceText =
+    device.price !== undefined && device.price !== null && device.price !== ""
+      ? `${escapeHtml(device.price)} $`
+      : "Не вказано";
+  const throughputText =
+    device.throughput !== undefined && device.throughput !== null && device.throughput !== ""
+      ? `${escapeHtml(device.throughput)} Гбіт/с`
+      : "Не вказано";
+
+  const websiteHtml = device.website
+    ? `
+      <tr>
+        <th scope="row">Сайт виробника</th>
+        <td><a href="${escapeHtml(device.website)}" target="_blank" rel="noopener noreferrer">${escapeHtml(device.website)}</a></td>
+      </tr>
+    `
+    : "";
+
+  itemDetailContainer.innerHTML = `
+    <h1>${escapeHtml(device.name)}</h1>
+
+    <section class="card media">
+      <h2>Інформація про пристрій</h2>
+
+      <div class="media-layout">
+        <div class="media-aside">
+          <img
+            src="${escapeHtml(mainImg)}"
+            alt="Зображення пристрою ${escapeHtml(device.name)}"
+            width="400"
+            height="300"
+            loading="lazy"
+          >
+          <img
+            src="${escapeHtml(extraImg)}"
+            alt="Додаткове зображення пристрою ${escapeHtml(device.name)}"
+            width="400"
+            height="300"
+            loading="lazy"
+          >
+        </div>
+
+        <div class="media-body">
+          <p>${escapeHtml(device.description || "Опис пристрою відсутній.")}</p>
+
+          <table>
+            <caption>Технічні характеристики ${escapeHtml(device.name)}</caption>
+            <thead>
+              <tr>
+                <th scope="col">Характеристика</th>
+                <th scope="col">Значення</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Виробник обладнання</th>
+                <td>${escapeHtml(device.vendor || "Не вказано")}</td>
+              </tr>
+              <tr>
+                <th scope="row">Категорія</th>
+                <td>${escapeHtml(device.category || "Не вказано")}</td>
+              </tr>
+              <tr>
+                <th scope="row">Рік випуску</th>
+                <td>${device.year ? `<time datetime="${escapeHtml(device.year)}">${escapeHtml(device.year)}</time>` : "Не вказано"}</td>
+              </tr>
+              <tr>
+                <th scope="row">Кількість портів</th>
+                <td>${device.ports ?? "Не вказано"}</td>
+              </tr>
+              <tr>
+                <th scope="row">Пропускна здатність</th>
+                <td>${throughputText}</td>
+              </tr>
+              <tr>
+                <th scope="row">PoE</th>
+                <td>${poeText}</td>
+              </tr>
+              <tr>
+                <th scope="row">Ціна</th>
+                <td>${priceText}</td>
+              </tr>
+              ${websiteHtml}
+            </tbody>
+          </table>
+
+          <div class="item-actions">
+            <button
+              type="button"
+              class="button card__fav-btn"
+              data-id="${escapeHtml(device.id)}"
+              aria-pressed="${isFav}"
+            >
+              ${isFav ? "В обраному ♥" : "В обране ♡"}
+            </button>
+            <a href="index.html">Повернутися до каталогу</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  `;
+
+  document.title = `Каталог мережевого обладнання - ${device.name}`;
+}
+
+function initItemPage() {
+  if (!itemDetailContainer) return;
+
+  itemDetailContainer.addEventListener("click", (event) => {
+    const favBtn = event.target.closest(".card__fav-btn");
+    if (!favBtn) return;
+
+    const id = favBtn.dataset.id;
+    if (!id) return;
+
+    const targetId = String(id);
+    const exists = state.favorites.includes(targetId);
+    state.favorites = exists
+      ? state.favorites.filter((favId) => favId !== targetId)
+      : [...state.favorites, targetId];
+
+    saveFavorites(state.favorites);
+
+    const currentDevice = findById(items, targetId);
+    if (currentDevice) {
+      renderItemDetails(currentDevice);
+    }
+  });
+
+  const params = new URLSearchParams(window.location.search);
+  const id = params.get("id");
+
+  if (!id) {
+    renderItemNotFound("Не вказано ідентифікатор пристрою в адресі сторінки (?id=...).");
+    return;
+  }
+
+  const device = findById(items, id);
+  if (!device) {
+    renderItemNotFound(`Запис з ідентифікатором «${id}» не знайдено в каталозі.`);
+    return;
+  }
+
+  renderItemDetails(device);
+}
+
+initItemPage();
 
 initToolbar();
 initAddForm();
