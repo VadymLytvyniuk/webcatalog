@@ -1,20 +1,24 @@
 import { loadDevices } from "./api.js";
-import {
-  filterByCategory,
-  filterByRange,
-  search,
-  sortBy,
-  getCategories,
-  countByCategory,
-  findById,
-  applyFilters,
-  filterByTag,
-  filterByPoe,
-  getTopThreeExpensive
-} from "./catalog.js";
+import { findById, applyFilters, getCategories } from "./catalog.js";
 import { renderCards, renderEmpty, renderError, renderLoading } from "./render.js";
+import { validateDeviceForm } from "./validate.js";
 
 const FAVORITES_STORAGE_KEY = "webcatalog_favorites_v1";
+
+const KNOWN_FORM_FIELDS = [
+  "name",
+  "vendor",
+  "category",
+  "year",
+  "ports",
+  "throughput",
+  "price",
+  "date",
+  "website",
+  "poe",
+  "featured",
+  "description"
+];
 
 const grid = document.querySelector("#catalog-list");
 const searchInput = document.querySelector("#catalog-search");
@@ -190,76 +194,6 @@ function bindToolbarListeners() {
   });
 }
 
-// Чиста функція перевірки значень форми: повертає об'єкт помилок і не чіпає DOM
-export function validateDeviceForm(values) {
-  const errors = {};
-
-  const name = String(values.name ?? "").trim();
-  const vendor = String(values.vendor ?? "").trim();
-  const category = String(values.category ?? "").trim();
-  const yearRaw = String(values.year ?? "").trim();
-  const portsRaw = String(values.ports ?? "").trim();
-  const throughputRaw = String(values.throughput ?? "").trim();
-  const priceRaw = String(values.price ?? "").trim();
-  const website = String(values.website ?? "").trim();
-  const description = String(values.description ?? "").trim();
-
-  if (!name) {
-    errors.name = "Вкажіть назву або модель пристрою!";
-  } else if (name.length > 100) {
-    errors.name = "Назва не може перевищувати 100 символів!";
-  }
-
-  if (!vendor) {
-    errors.vendor = "Вкажіть виробника!";
-  } else if (vendor.length > 50) {
-    errors.vendor = "Назва виробника не може перевищувати 50 символів!";
-  }
-
-  if (!category) {
-    errors.category = "Оберіть категорію!";
-  }
-
-  const year = Number(yearRaw);
-  if (!yearRaw || !Number.isInteger(year) || year < 2000 || year > 2026) {
-    errors.year = "Вкажіть коректний рік (2000–2026)!";
-  }
-
-  const ports = Number(portsRaw);
-  if (!portsRaw || !Number.isInteger(ports) || ports < 1 || ports > 100) {
-    errors.ports = "Кількість портів має бути цілим числом від 1 до 100!";
-  }
-
-  const throughput = Number(throughputRaw);
-  if (!throughputRaw || !Number.isFinite(throughput) || throughput < 1 || throughput > 100) {
-    errors.throughput = "Пропускна здатність має бути від 1 до 100 Гбіт/с!";
-  }
-
-  if (priceRaw !== "") {
-    const price = Number(priceRaw);
-    if (!Number.isFinite(price) || price < 1 || price > 1000000) {
-      errors.price = "Ціна має бути в межах від 1 до 1 000 000 $!";
-    }
-  }
-
-  if (website !== "") {
-    try {
-      const parsedUrl = new URL(website);
-      if (parsedUrl.protocol !== "http:" && parsedUrl.protocol !== "https:") {
-        errors.website = "URL має починатися з http:// або https://!";
-      }
-    } catch {
-      errors.website = "Введіть коректний URL сайту виробника!";
-    }
-  }
-
-  if (description.length > 1000) {
-    errors.description = "Опис не може перевищувати 1000 символів!";
-  }
-
-  return errors;
-}
-
 function setFieldErrorState(form, fieldName, message) {
   const errorEl = form.querySelector(`[data-error-for="${fieldName}"]`);
   if (errorEl) {
@@ -273,29 +207,21 @@ function setFieldErrorState(form, fieldName, message) {
       el.setAttribute("aria-invalid", "true");
     } else {
       el.classList.remove("is-invalid");
-      el.setAttribute("aria-invalid", "false");
+      el.removeAttribute("aria-invalid");
     }
   });
 }
 
-function renderFormErrors(form, errors) {
-  const knownFields = [
-    "name",
-    "vendor",
-    "category",
-    "year",
-    "ports",
-    "throughput",
-    "price",
-    "date",
-    "website",
-    "poe",
-    "featured",
-    "description"
-  ];
+function renderFormErrors(form, errorsList) {
+  const errorMap = new Map();
+  for (const item of errorsList) {
+    if (item?.field && !errorMap.has(item.field)) {
+      errorMap.set(item.field, String(item.message ?? ""));
+    }
+  }
 
-  for (const fieldName of knownFields) {
-    setFieldErrorState(form, fieldName, errors[fieldName] ?? "");
+  for (const fieldName of KNOWN_FORM_FIELDS) {
+    setFieldErrorState(form, fieldName, errorMap.get(fieldName) ?? "");
   }
 }
 
@@ -312,23 +238,24 @@ function bindAddFormListener() {
 
     renderFormErrors(deviceForm, errors);
 
-    if (Object.keys(errors).length > 0) {
+    if (errors.length > 0) {
       const firstInvalid = deviceForm.querySelector('[aria-invalid="true"]');
       firstInvalid?.focus();
       return;
     }
 
+    const priceTrimmed = String(values.price ?? "").trim();
     const newItem = {
       id: `nd-${Date.now()}`,
-      name: String(values.name).trim(),
-      vendor: String(values.vendor).trim(),
-      category: String(values.category).trim(),
-      year: Number(values.year),
-      ports: Number(values.ports),
-      throughput: Number(values.throughput),
-      price: values.price ? Number(values.price) : undefined,
-      date: values.date ? String(values.date) : "",
-      website: values.website ? String(values.website).trim() : "",
+      name: String(values.name ?? "").trim(),
+      vendor: String(values.vendor ?? "").trim(),
+      category: String(values.category ?? "").trim(),
+      year: Number(String(values.year).trim()),
+      ports: Number(String(values.ports).trim()),
+      throughput: Number(String(values.throughput).trim()),
+      price: priceTrimmed !== "" ? Number(priceTrimmed) : undefined,
+      date: String(values.date ?? "").trim(),
+      website: String(values.website ?? "").trim(),
       poe: values.poe === "yes",
       featured: formData.has("featured"),
       description: String(values.description ?? "").trim(),
@@ -336,6 +263,7 @@ function bindAddFormListener() {
     };
 
     devices.push(newItem);
+    console.log("Оновлений каталог:", devices);
     initCategories(devices);
 
     if (grid) {
@@ -343,10 +271,10 @@ function bindAddFormListener() {
     }
 
     deviceForm.reset();
-    renderFormErrors(deviceForm, {});
+    renderFormErrors(deviceForm, []);
 
     if (formStatus) {
-      formStatus.textContent = `Пристрій «${newItem.name}» додано до каталогу.`;
+      formStatus.textContent = `Пристрій «${newItem.name}» успішно додано до каталогу.`;
     }
   });
 }
