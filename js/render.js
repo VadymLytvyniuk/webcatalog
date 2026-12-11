@@ -97,6 +97,7 @@ export function renderCards(list, container, favorites = []) {
     return;
   }
 
+  container.removeAttribute("aria-busy");
   container.textContent = "";
 
   if (!Array.isArray(list) || list.length === 0) {
@@ -117,6 +118,7 @@ export function renderEmpty(container, message = "Список порожній.
     return;
   }
 
+  container.removeAttribute("aria-busy");
   container.textContent = "";
 
   const box = document.createElement("div");
@@ -138,10 +140,12 @@ export function renderError(container, message = "Сталася помилка.
     return;
   }
 
+  container.removeAttribute("aria-busy");
   container.textContent = "";
 
   const box = document.createElement("div");
   box.className = "card";
+  box.setAttribute("role", "alert");
 
   const heading = document.createElement("h3");
   heading.textContent = "Помилка";
@@ -166,6 +170,7 @@ export function renderError(container, message = "Сталася помилка.
 export function renderLoading(container, message = "Завантажуємо каталог пристроїв...") {
   if (!container) return;
 
+  container.setAttribute("aria-busy", "true");
   container.textContent = "";
 
   const box = document.createElement("div");
