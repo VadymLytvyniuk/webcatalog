@@ -28,6 +28,7 @@ const formStatus = document.querySelector("#form-status");
 const itemDetailContainer = document.querySelector("#item-detail");
 
 let devices = [];
+let listenersInitialized = false;
 
 function loadFavorites() {
   try {
@@ -76,9 +77,18 @@ function debounce(fn, delay = 275) {
   };
 }
 
+function formatLoadError(error) {
+  const statusMatch = String(error?.message ?? "").match(/\b(4\d\d|5\d\d)\b/);
+  const code = error?.status ?? statusMatch?.[1];
+  const codePart = code ? ` (код ${code})` : "";
+
+  return `Не вдалося завантажити каталог пристроїв${codePart}. Перевірте з'єднання з мережею або натисніть «Спробувати ще раз».`;
+}
+
 function initCategories(list) {
   if (!categorySelect) return;
 
+  const previousValue = state.category;
   categorySelect.replaceChildren();
 
   const allOption = document.createElement("option");
@@ -86,11 +96,19 @@ function initCategories(list) {
   allOption.textContent = "Усі категорії";
   categorySelect.append(allOption);
 
-  for (const category of getCategories(list)) {
+  const categories = getCategories(list);
+  for (const category of categories) {
     const option = document.createElement("option");
     option.value = category;
     option.textContent = category;
     categorySelect.append(option);
+  }
+
+  if (previousValue && previousValue !== "all" && categories.includes(previousValue)) {
+    categorySelect.value = previousValue;
+  } else {
+    state.category = "all";
+    categorySelect.value = "all";
   }
 }
 
@@ -108,7 +126,10 @@ function update() {
   });
 
   if (list.length === 0) {
-    renderEmpty(grid, "За цим запитом нічого не знайдено ");
+    renderEmpty(
+      grid,
+      "За поточними параметрами пристроїв не знайдено. Змініть пошуковий запит або категорію чи натисніть «Скинути»."
+    );
   } else {
     renderCards(list, grid, state.favorites);
   }
@@ -118,11 +139,8 @@ function update() {
   }
 }
 
-function initToolbar() {
+function bindToolbarListeners() {
   if (!grid) return;
-
-  initCategories(devices);
-  update();
 
   grid.addEventListener("click", (event) => {
     const favBtn = event.target.closest(".card__fav-btn");
@@ -272,7 +290,7 @@ function renderFormErrors(form, errors) {
   }
 }
 
-function initAddForm() {
+function bindAddFormListener() {
   if (!deviceForm) return;
 
   deviceForm.addEventListener("submit", (event) => {
@@ -324,6 +342,7 @@ function initAddForm() {
   });
 }
 
+/* Рендер деталей пристрою */
 function escapeHtml(value) {
   return String(value ?? "")
     .replaceAll("&", "&amp;")
@@ -460,7 +479,27 @@ function renderItemDetails(device) {
   document.title = `Каталог мережевого обладнання - ${device.name}`;
 }
 
-function initItemPage() {
+function renderCurrentItem() {
+  if (!itemDetailContainer) return;
+
+  const params = new URLSearchParams(window.location.search);
+  const id = params.get("id");
+
+  if (!id) {
+    renderItemNotFound("Не вказано ідентифікатор пристрою в адресі сторінки (?id=...).");
+    return;
+  }
+
+  const device = findById(devices, id);
+  if (!device) {
+    renderItemNotFound(`Запис з ідентифікатором «${id}» не знайдено в каталозі.`);
+    return;
+  }
+
+  renderItemDetails(device);
+}
+
+function bindItemPageListener() {
   if (!itemDetailContainer) return;
 
   itemDetailContainer.addEventListener("click", (event) => {
@@ -483,48 +522,42 @@ function initItemPage() {
       renderItemDetails(currentDevice);
     }
   });
-
-  const params = new URLSearchParams(window.location.search);
-  const id = params.get("id");
-
-  if (!id) {
-    renderItemNotFound("Не вказано ідентифікатор пристрою в адресі сторінки (?id=...).");
-    return;
-  }
-
-  const device = findById(devices, id);
-  if (!device) {
-    renderItemNotFound(`Запис з ідентифікатором «${id}» не знайдено в каталозі.`);
-    return;
-  }
-
-  renderItemDetails(device);
 }
 
 async function initApp() {
+  if (!listenersInitialized) {
+    bindToolbarListeners();
+    bindAddFormListener();
+    bindItemPageListener();
+    listenersInitialized = true;
+  }
+
   if (grid) {
-    renderLoading(grid, "Завантаження каталогу пристроїв...");
+    renderLoading(grid, "Завантажуємо каталог пристроїв...");
   }
   if (itemDetailContainer) {
-    renderLoading(itemDetailContainer, "Завантаження даних пристрою...");
+    renderLoading(itemDetailContainer, "Завантажуємо дані пристрою...");
   }
 
   try {
     devices = await loadDevices();
-  } catch (error) {
-    const errorMessage = error instanceof Error ? error.message : "Не вдалося завантажити дані.";
+    initCategories(devices);
+
     if (grid) {
-      renderError(grid, errorMessage, initApp);
+      update();
     }
     if (itemDetailContainer) {
-      renderError(itemDetailContainer, errorMessage, initApp);
+      renderCurrentItem();
     }
-    return;
+  } catch (error) {
+    const message = formatLoadError(error);
+    if (grid) {
+      renderError(grid, message, initApp);
+    }
+    if (itemDetailContainer) {
+      renderError(itemDetailContainer, message, initApp);
+    }
   }
-
-  initItemPage();
-  initToolbar();
-  initAddForm();
 }
 
 initApp();

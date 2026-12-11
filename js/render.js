@@ -8,7 +8,7 @@ export function createCard(item, favorites = []) {
   title.textContent = item.name ?? "";
 
   const img = document.createElement("img");
-  if (item.image) {
+  if (isSafeImageUrl(item.image)) {
     img.src = item.image;
   }
   img.alt = item.name ? `Зображення пристрою ${item.vendor} ${item.name}` : "Зображення мережевого пристрою";
@@ -62,6 +62,22 @@ export function createCard(item, favorites = []) {
   article.append(title, img, dl, tagsList, favBtn, detailsParagraph);
 
   return article;
+}
+
+// Перевірка безпечності URL зображення
+function isSafeImageUrl(url) {
+  if (typeof url !== "string") return false;
+  const trimmed = url.trim();
+  if (!trimmed) return false;
+  if (trimmed.startsWith("img/") || trimmed.startsWith("./img/") || trimmed.startsWith("/")) {
+    return true;
+  }
+  try {
+    const parsed = new URL(trimmed, window.location.origin);
+    return parsed.protocol === "http:" || parsed.protocol === "https:";
+  } catch {
+    return false;
+  }
 }
 
 // Допоміжна функція для створення пари <dt> і <dd> у списку характеристик
@@ -136,7 +152,7 @@ export function renderError(container, message = "Сталася помилка.
   const retryBtn = document.createElement("button");
   retryBtn.type = "button";
   retryBtn.className = "button";
-  retryBtn.textContent = "Повторити";
+  retryBtn.textContent = "Спробувати ще раз";
 
   if (typeof onRetry === "function") {
     retryBtn.addEventListener("click", onRetry);
@@ -147,10 +163,8 @@ export function renderError(container, message = "Сталася помилка.
 }
 
 // Відображення стану завантаження
-export function renderLoading(container, message = "Завантаження пристроїв...") {
-  if (!container) {
-    return;
-  }
+export function renderLoading(container, message = "Завантажуємо каталог пристроїв...") {
+  if (!container) return;
 
   container.textContent = "";
 
