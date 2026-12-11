@@ -107,7 +107,7 @@ export function renderEmpty(container, message = "Список порожній.
   box.className = "card";
 
   const heading = document.createElement("h3");
-  heading.textContent = "Нічого не знайдено";
+  heading.textContent = "Записів не знайдено";
 
   const text = document.createElement("p");
   text.textContent = message;

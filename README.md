@@ -62,7 +62,7 @@ webcatalog/
 | ЛР-4 | шапка, картки, підвал | ✓ 27.11.26 |
 | ЛР-5 | адаптивна сітка | ✓ 04.12.26 |
 | ЛР-6 | модуль даних і фільтрів | ✓ 05.12.26 |
-| ЛР-7 | інтерактивний каталог | |
+| ЛР-7 | інтерактивний каталог | ✓ 11.12.26 |
 | ЛР-8 | завантаження даних із мережі | |
 | ЛР-9 | форма, збереження, безпека | |
 | ЛР-10 | перенесення на React | |
@@ -90,7 +90,8 @@ webcatalog/
 [Методичні вказівки до виконання лабораторної роботи №3](https://classroom.google.com/c/ODc3NjQwNTAyMzI2/a/ODg2MzEyOTI1NTk2/details)  
 [Методичні вказівки до виконання лабораторної роботи №4](https://classroom.google.com/u/0/c/ODc3NjQwNTAyMzI2/a/ODg3MjkwOTcyMTU5/details)  
 [Методичні вказівки до виконання лабораторної роботи №5](https://classroom.google.com/u/0/c/ODc3NjQwNTAyMzI2/a/ODkwNTUxNjUxMDcy/details)
-[Методичні вказівки до виконання лабораторної роботи №6](https://classroom.google.com/u/0/c/ODc3NjQwNTAyMzI2/a/ODkwNTU2ODYwMDEw/details)     
+[Методичні вказівки до виконання лабораторної роботи №6](https://classroom.google.com/u/0/c/ODc3NjQwNTAyMzI2/a/ODkwNTU2ODYwMDEw/details)  
+[Методичні вказівки до виконання лабораторної роботи №7](https://classroom.google.com/u/0/c/ODc3NjQwNTAyMzI2/a/ODk2NzAyMjkyODYy/details)     
 [Стартовий репозиторій для виконання роботи наданий викладачем](https://github.com/severyn-courses/webcatalog)  
 ChatGPT (OpenAI)
 

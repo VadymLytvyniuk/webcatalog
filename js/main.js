@@ -105,7 +105,7 @@ function update() {
   });
 
   if (list.length === 0) {
-    renderEmpty(grid, "Нічого не знайдено за цим запитом");
+    renderEmpty(grid, "За цим запитом нічого не знайдено ");
   } else {
     renderCards(list, grid, state.favorites);
   }
