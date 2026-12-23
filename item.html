@@ -3,6 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'"
+  >
   <title>Каталог мережевого обладнання - Деталі пристрою</title>
   <meta name="description" content="Навчальний проєкт із дисципліни «Веб-технології»">
   <link rel="stylesheet" href="css/style.css">
@@ -15,7 +19,7 @@
     <nav aria-label="Головне меню">
       <ul>
         <li><a href="index.html">Головна</a></li>
-        <li><a href="#" onclick="return false;" class="active">Деталі пристрою</a></li>
+        <li><a href="#" class="js-details-disabled active" aria-disabled="true">Деталі пристрою</a></li>
         <li><a href="add.html">Додати пристрій</a></li>
       </ul>
     </nav>
@@ -35,6 +39,6 @@
     <p>Навчальний проєкт із дисципліни «Веб-технології»</p>
   </footer>
 
-  <script type="module" src="js/main.js" defer></script>
+  <script type="module" src="js/main.js"></script>
 </body>
 </html>

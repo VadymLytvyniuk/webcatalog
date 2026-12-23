@@ -226,6 +226,14 @@ function update() {
   }
 }
 
+function bindNavListeners() {
+  document.querySelectorAll(".js-details-disabled").forEach((link) => {
+    link.addEventListener("click", (event) => {
+      event.preventDefault();
+    });
+  });
+}
+
 function bindToolbarListeners() {
   if (!grid) return;
 
@@ -540,6 +548,7 @@ function bindItemPageListener() {
 
 async function initApp() {
   if (!listenersInitialized) {
+    bindNavListeners();
     bindToolbarListeners();
     bindAddFormListener();
     bindItemPageListener();

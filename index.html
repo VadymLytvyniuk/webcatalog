@@ -3,6 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'"
+  >
   <title>Каталог мережевого обладнання - Головна</title>
   <meta name="description" content="Навчальний проєкт із дисципліни «Веб-технології»">
   <link rel="stylesheet" href="css/style.css">
@@ -15,7 +19,7 @@
     <nav aria-label="Головне меню">
       <ul>
         <li><a href="index.html" class="active">Головна</a></li>
-        <li><a href="#" onclick="return false;">Деталі пристрою</a></li>
+        <li><a href="#" class="js-details-disabled" aria-disabled="true">Деталі пристрою</a></li>
         <li><a href="add.html">Додати пристрій</a></li>
       </ul>
     </nav>
@@ -29,7 +33,7 @@
         <label for="catalog-search">Пошук за моделлю або характеристикою</label>
         <input id="catalog-search" type="search" placeholder="Наприклад, Catalyst, MikroTik...">
       </div>
-      
+
       <div class="toolbar-item">
         <label for="catalog-category">Категорія</label>
         <select id="catalog-category">
@@ -47,12 +51,10 @@
           <option value="ports-desc">Кількість портів: за спаданням</option>
         </select>
       </div>
-      
+
       <button class="button toolbar-reset" type="button">Скинути</button>
       <p id="results-count" aria-live="polite"></p>
     </aside>
-    
-
 
     <section class="cards">
       <h2>Список пристроїв у каталозі</h2>

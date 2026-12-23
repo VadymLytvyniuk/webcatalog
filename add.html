@@ -3,6 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'"
+  >
   <title>Каталог мережевого обладнання - Додати пристрій</title>
   <meta name="description" content="Навчальний проєкт із дисципліни «Веб-технології»">
   <link rel="stylesheet" href="css/style.css">
@@ -15,7 +19,7 @@
     <nav aria-label="Головне меню">
       <ul>
         <li><a href="index.html">Головна</a></li>
-        <li><a href="#" onclick="return false;">Деталі пристрою</a></li>
+        <li><a href="#" class="js-details-disabled" aria-disabled="true">Деталі пристрою</a></li>
         <li><a href="add.html" class="active">Додати пристрій</a></li>
       </ul>
     </nav>
@@ -29,19 +33,19 @@
 
         <!-- Структуру форми та її елементів уточнено за допомогою ChatGPT -->
         <form id="add-device-form" action="/add" method="post" novalidate>
-            
+
             <p>
                 <label for="name">Назва/модель пристрою:</label>
                 <input type="text" id="name" name="name" required maxlength="100" autocomplete="off">
                 <span class="field-error" data-error-for="name" aria-live="polite"></span>
             </p>
-            
+
             <p>
                 <label for="vendor">Виробник:</label>
                 <input type="text" id="vendor" name="vendor" required maxlength="50">
                 <span class="field-error" data-error-for="vendor" aria-live="polite"></span>
             </p>
-            
+
             <p>
                 <label for="category">Категорія:</label>
                 <select id="category" name="category" required>
@@ -53,13 +57,13 @@
                 </select>
                 <span class="field-error" data-error-for="category" aria-live="polite"></span>
             </p>
-            
+
             <p>
                 <label for="year">Рік випуску:</label>
                 <input type="number" id="year" name="year" min="2000" max="2026" required>
                 <span class="field-error" data-error-for="year" aria-live="polite"></span>
             </p>
-            
+
             <p>
                 <label for="ports">Кількість портів:</label>
                 <input type="number" id="ports" name="ports" min="1" max="100" required>
@@ -131,6 +135,6 @@
     <p>Навчальний проєкт із дисципліни «Веб-технології»</p>
   </footer>
 
-<script type="module" src="js/main.js" defer></script>
+<script type="module" src="js/main.js"></script>
 </body>
 </html>
