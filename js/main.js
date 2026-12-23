@@ -1,9 +1,25 @@
 import { loadDevices } from "./api.js";
 import { findById, applyFilters, getCategories } from "./catalog.js";
 import { renderCards, renderEmpty, renderError, renderLoading } from "./render.js";
+import { safeParse } from "./safe.js";
 import { validateDeviceForm } from "./validate.js";
 
 const FAVORITES_STORAGE_KEY = "webcatalog_favorites_v1";
+const FILTERS_STORAGE_KEY = "webcatalog_filters_v1";
+
+const ALLOWED_SORTS = new Set([
+  "default",
+  "price-asc",
+  "price-desc",
+  "ports-asc",
+  "ports-desc"
+]);
+
+const DEFAULT_FILTERS = Object.freeze({
+  query: "",
+  category: "all",
+  sort: "default"
+});
 
 const KNOWN_FORM_FIELDS = [
   "name",
@@ -35,12 +51,19 @@ let devices = [];
 let listenersInitialized = false;
 let loadController = null;
 
+function normalizeFavorites(value) {
+  if (!Array.isArray(value)) return [];
+  return value
+    .filter((item) => typeof item === "string" || typeof item === "number")
+    .map((item) => String(item).trim())
+    .filter((id) => id.length > 0 && id.length <= 64);
+}
+
 function loadFavorites() {
   try {
     const raw = localStorage.getItem(FAVORITES_STORAGE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed.map(String) : [];
+    const parsed = safeParse(raw, []);
+    return normalizeFavorites(parsed);
   } catch {
     return [];
   }
@@ -48,18 +71,68 @@ function loadFavorites() {
 
 function saveFavorites(favorites) {
   try {
-    localStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(favorites));
+    const normalized = normalizeFavorites(favorites);
+    localStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(normalized));
   } catch {
     // Ігнорування помилок, якщо localStorage недоступний
   }
 }
 
+function normalizeFilters(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return { ...DEFAULT_FILTERS };
+  }
+
+  const query = typeof value.query === "string" ? value.query.trim().slice(0, 100) : "";
+  const category =
+    typeof value.category === "string" && value.category.trim()
+      ? value.category.trim().slice(0, 64)
+      : "all";
+  const sort =
+    typeof value.sort === "string" && ALLOWED_SORTS.has(value.sort)
+      ? value.sort
+      : "default";
+
+  return { query, category, sort };
+}
+
+function loadFilters() {
+  try {
+    const raw = localStorage.getItem(FILTERS_STORAGE_KEY);
+    const parsed = safeParse(raw, DEFAULT_FILTERS);
+    return normalizeFilters(parsed);
+  } catch {
+    return { ...DEFAULT_FILTERS };
+  }
+}
+
+function saveFilters(filters) {
+  try {
+    const normalized = normalizeFilters(filters);
+    localStorage.setItem(FILTERS_STORAGE_KEY, JSON.stringify(normalized));
+  } catch {
+    // Ігнорування помилок, якщо localStorage недоступний
+  }
+}
+
+const initialFilters = loadFilters();
+
 const state = {
-  query: "",
-  category: "all",
-  sort: "default",
+  query: initialFilters.query,
+  category: initialFilters.category,
+  sort: initialFilters.sort,
   favorites: loadFavorites(),
 };
+
+function syncToolbarControls() {
+  if (searchInput) searchInput.value = state.query;
+  if (categorySelect && [...categorySelect.options].some((opt) => opt.value === state.category)) {
+    categorySelect.value = state.category;
+  }
+  if (sortSelect) {
+    sortSelect.value = ALLOWED_SORTS.has(state.sort) ? state.sort : "default";
+  }
+}
 
 function toggleFavorite(id) {
   if (!id) return;
@@ -122,6 +195,7 @@ function initCategories(list) {
   } else {
     state.category = "all";
     categorySelect.value = "all";
+    saveFilters({ query: state.query, category: state.category, sort: state.sort });
   }
 }
 
@@ -155,6 +229,8 @@ function update() {
 function bindToolbarListeners() {
   if (!grid) return;
 
+  syncToolbarControls();
+
   grid.addEventListener("click", (event) => {
     const favBtn = event.target.closest(".card__fav-btn");
     if (!favBtn) return;
@@ -163,7 +239,8 @@ function bindToolbarListeners() {
   });
 
   const debouncedSearch = debounce((value) => {
-    state.query = value.trim();
+    state.query = value.trim().slice(0, 100);
+    saveFilters({ query: state.query, category: state.category, sort: state.sort });
     update();
   }, 275);
 
@@ -172,12 +249,14 @@ function bindToolbarListeners() {
   });
 
   categorySelect?.addEventListener("change", (event) => {
-    state.category = event.target.value;
+    state.category = event.target.value || "all";
+    saveFilters({ query: state.query, category: state.category, sort: state.sort });
     update();
   });
 
   sortSelect?.addEventListener("change", (event) => {
-    state.sort = event.target.value;
+    state.sort = ALLOWED_SORTS.has(event.target.value) ? event.target.value : "default";
+    saveFilters({ query: state.query, category: state.category, sort: state.sort });
     update();
   });
 
@@ -186,10 +265,8 @@ function bindToolbarListeners() {
     state.category = "all";
     state.sort = "default";
 
-    if (searchInput) searchInput.value = "";
-    if (categorySelect) categorySelect.value = "all";
-    if (sortSelect) sortSelect.value = "default";
-
+    saveFilters(DEFAULT_FILTERS);
+    syncToolbarControls();
     update();
   });
 }
@@ -486,6 +563,7 @@ async function initApp() {
 
     devices = loadedDevices;
     initCategories(devices);
+    syncToolbarControls();
 
     if (grid) {
       update();
