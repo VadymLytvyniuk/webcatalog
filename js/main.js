@@ -51,6 +51,44 @@ let devices = [];
 let listenersInitialized = false;
 let loadController = null;
 
+function safeHref(rawUrl) {
+  if (typeof rawUrl !== "string") return null;
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return null;
+
+  try {
+    const parsed = new URL(trimmed, window.location.origin);
+    if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+      return parsed.href;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function safeImageSrc(rawSrc, fallbackSrc) {
+  const candidate = typeof rawSrc === "string" && rawSrc.trim() ? rawSrc.trim() : fallbackSrc;
+  if (typeof candidate !== "string") return fallbackSrc;
+
+  if (/^data:image\/(png|jpe?g|webp|gif);base64,[a-z0-9+/=]+$/i.test(candidate)) {
+    return candidate;
+  }
+
+  try {
+    const parsed = new URL(candidate, window.location.origin);
+    if (parsed.origin === window.location.origin && parsed.pathname.includes("/img/")) {
+      return parsed.pathname;
+    }
+    if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+      return parsed.href;
+    }
+    return fallbackSrc;
+  } catch {
+    return fallbackSrc;
+  }
+}
+
 function normalizeFavorites(value) {
   if (!Array.isArray(value)) return [];
   return value
@@ -364,141 +402,176 @@ function bindAddFormListener() {
   });
 }
 
-/* Рендер деталей пристрою */
-function escapeHtml(value) {
-  return String(value ?? "")
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;");
+/* Безпечний DOM-рендер деталей пристрою */
+function createSpecRow(label, valueOrNode) {
+  const tr = document.createElement("tr");
+
+  const th = document.createElement("th");
+  th.scope = "row";
+  th.textContent = label;
+
+  const td = document.createElement("td");
+  if (valueOrNode instanceof Node) {
+    td.append(valueOrNode);
+  } else {
+    td.textContent = String(valueOrNode ?? "Не вказано");
+  }
+
+  tr.append(th, td);
+  return tr;
 }
 
 function renderItemNotFound(message) {
   if (!itemDetailContainer) return;
 
-  itemDetailContainer.innerHTML = `
-    <h1>Деталі пристрою</h1>
-    <section class="card">
-      <h2>Пристрій не знайдено</h2>
-      <p>${escapeHtml(message)}</p>
-      <p><a class="button" href="index.html">Повернутися до каталогу</a></p>
-    </section>
-  `;
+  const h1 = document.createElement("h1");
+  h1.textContent = "Деталі пристрою";
+
+  const section = document.createElement("section");
+  section.className = "card";
+
+  const h2 = document.createElement("h2");
+  h2.textContent = "Пристрій не знайдено";
+
+  const p = document.createElement("p");
+  p.textContent = String(message ?? "");
+
+  const actionP = document.createElement("p");
+  const backLink = document.createElement("a");
+  backLink.className = "button";
+  backLink.href = "index.html";
+  backLink.textContent = "Повернутися до каталогу";
+  actionP.append(backLink);
+
+  section.append(h2, p, actionP);
+  itemDetailContainer.replaceChildren(h1, section);
 }
 
 function renderItemDetails(device) {
   if (!itemDetailContainer) return;
 
+  const deviceName = String(device.name ?? "Пристрій");
   const isFav = state.favorites.includes(String(device.id));
-  const mainImg = device.image || `img/${device.name} (card).jpg`;
-  const extraImg = device.imageItem || `img/${device.name} (item).jpg`;
+
+  const mainSrc = safeImageSrc(device.image, `img/${deviceName} (card).jpg`);
+  const extraSrc = safeImageSrc(device.imageItem, `img/${deviceName} (item).jpg`);
 
   const poeText =
     device.poe === true ? "Так" : device.poe === false ? "Ні" : "Не вказано";
   const priceText =
     device.price !== undefined && device.price !== null && device.price !== ""
-      ? `${escapeHtml(device.price)} $`
+      ? `${String(device.price)} $`
       : "Не вказано";
   const throughputText =
     device.throughput !== undefined && device.throughput !== null && device.throughput !== ""
-      ? `${escapeHtml(device.throughput)} Гбіт/с`
+      ? `${String(device.throughput)} Гбіт/с`
       : "Не вказано";
 
-  const websiteHtml = device.website
-    ? `
-      <tr>
-        <th scope="row">Сайт виробника</th>
-        <td><a href="${escapeHtml(device.website)}" target="_blank" rel="noopener noreferrer">${escapeHtml(device.website)}</a></td>
-      </tr>
-    `
-    : "";
+  const h1 = document.createElement("h1");
+  h1.textContent = deviceName;
 
-  itemDetailContainer.innerHTML = `
-    <h1>${escapeHtml(device.name)}</h1>
+  const section = document.createElement("section");
+  section.className = "card media";
 
-    <section class="card media">
-      <h2>Інформація про пристрій</h2>
+  const h2 = document.createElement("h2");
+  h2.textContent = "Інформація про пристрій";
 
-      <div class="media-layout">
-        <div class="media-aside">
-          <img
-            src="${escapeHtml(mainImg)}"
-            alt="Зображення пристрою ${escapeHtml(device.name)}"
-            width="400"
-            height="300"
-            loading="lazy"
-          >
-          <img
-            src="${escapeHtml(extraImg)}"
-            alt="Додаткове зображення пристрою ${escapeHtml(device.name)}"
-            width="400"
-            height="300"
-            loading="lazy"
-          >
-        </div>
+  const layout = document.createElement("div");
+  layout.className = "media-layout";
 
-        <div class="media-body">
-          <p>${escapeHtml(device.description || "Опис пристрою відсутній.")}</p>
+  const aside = document.createElement("div");
+  aside.className = "media-aside";
 
-          <table>
-            <caption>Технічні характеристики ${escapeHtml(device.name)}</caption>
-            <thead>
-              <tr>
-                <th scope="col">Характеристика</th>
-                <th scope="col">Значення</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <th scope="row">Виробник обладнання</th>
-                <td>${escapeHtml(device.vendor || "Не вказано")}</td>
-              </tr>
-              <tr>
-                <th scope="row">Категорія</th>
-                <td>${escapeHtml(device.category || "Не вказано")}</td>
-              </tr>
-              <tr>
-                <th scope="row">Рік випуску</th>
-                <td>${device.year ? `<time datetime="${escapeHtml(device.year)}">${escapeHtml(device.year)}</time>` : "Не вказано"}</td>
-              </tr>
-              <tr>
-                <th scope="row">Кількість портів</th>
-                <td>${device.ports ?? "Не вказано"}</td>
-              </tr>
-              <tr>
-                <th scope="row">Пропускна здатність</th>
-                <td>${throughputText}</td>
-              </tr>
-              <tr>
-                <th scope="row">PoE</th>
-                <td>${poeText}</td>
-              </tr>
-              <tr>
-                <th scope="row">Ціна</th>
-                <td>${priceText}</td>
-              </tr>
-              ${websiteHtml}
-            </tbody>
-          </table>
+  const mainImg = document.createElement("img");
+  mainImg.src = mainSrc;
+  mainImg.alt = `Зображення пристрою ${deviceName}`;
+  mainImg.width = 400;
+  mainImg.height = 300;
+  mainImg.loading = "lazy";
 
-          <div class="item-actions">
-            <button
-              type="button"
-              class="button card__fav-btn"
-              data-id="${escapeHtml(device.id)}"
-              aria-pressed="${isFav}"
-            >
-              ${isFav ? "В обраному ♥" : "В обране ♡"}
-            </button>
-            <a href="index.html">Повернутися до каталогу</a>
-          </div>
-        </div>
-      </div>
-    </section>
-  `;
+  const extraImg = document.createElement("img");
+  extraImg.src = extraSrc;
+  extraImg.alt = `Додаткове зображення пристрою ${deviceName}`;
+  extraImg.width = 400;
+  extraImg.height = 300;
+  extraImg.loading = "lazy";
 
-  document.title = `Каталог мережевого обладнання - ${device.name}`;
+  aside.append(mainImg, extraImg);
+
+  const body = document.createElement("div");
+  body.className = "media-body";
+
+  const desc = document.createElement("p");
+  desc.textContent = String(device.description || "Опис пристрою відсутній.");
+
+  const table = document.createElement("table");
+  const caption = document.createElement("caption");
+  caption.textContent = `Технічні характеристики ${deviceName}`;
+
+  const thead = document.createElement("thead");
+  const headRow = document.createElement("tr");
+  const thCol1 = document.createElement("th");
+  thCol1.scope = "col";
+  thCol1.textContent = "Характеристика";
+  const thCol2 = document.createElement("th");
+  thCol2.scope = "col";
+  thCol2.textContent = "Значення";
+  headRow.append(thCol1, thCol2);
+  thead.append(headRow);
+
+  const tbody = document.createElement("tbody");
+
+  let yearNode = "Не вказано";
+  if (device.year) {
+    const timeEl = document.createElement("time");
+    timeEl.dateTime = String(device.year);
+    timeEl.textContent = String(device.year);
+    yearNode = timeEl;
+  }
+
+  tbody.append(
+    createSpecRow("Виробник обладнання", device.vendor || "Не вказано"),
+    createSpecRow("Категорія", device.category || "Не вказано"),
+    createSpecRow("Рік випуску", yearNode),
+    createSpecRow("Кількість портів", device.ports ?? "Не вказано"),
+    createSpecRow("Пропускна здатність", throughputText),
+    createSpecRow("PoE", poeText),
+    createSpecRow("Ціна", priceText)
+  );
+
+  const safeWebsite = safeHref(device.website);
+  if (safeWebsite) {
+    const siteLink = document.createElement("a");
+    siteLink.href = safeWebsite;
+    siteLink.target = "_blank";
+    siteLink.rel = "noopener noreferrer";
+    siteLink.textContent = safeWebsite;
+    tbody.append(createSpecRow("Сайт виробника", siteLink));
+  }
+
+  table.append(caption, thead, tbody);
+
+  const actions = document.createElement("div");
+  actions.className = "item-actions";
+
+  const favBtn = document.createElement("button");
+  favBtn.type = "button";
+  favBtn.className = "button card__fav-btn";
+  favBtn.dataset.id = String(device.id ?? "");
+  favBtn.setAttribute("aria-pressed", String(isFav));
+  favBtn.textContent = isFav ? "В обраному ♥" : "В обране ♡";
+
+  const backLink = document.createElement("a");
+  backLink.href = "index.html";
+  backLink.textContent = "Повернутися до каталогу";
+
+  actions.append(favBtn, backLink);
+  body.append(desc, table, actions);
+  layout.append(aside, body);
+  section.append(h2, layout);
+
+  itemDetailContainer.replaceChildren(h1, section);
+  document.title = `Каталог мережевого обладнання - ${deviceName}`;
 }
 
 function renderCurrentItem() {
